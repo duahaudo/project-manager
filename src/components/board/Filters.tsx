@@ -10,7 +10,7 @@ export type FilterDef = {
   options: Opt[];
 };
 
-function FilterDropdown({
+export function FilterDropdown({
   def,
   selected,
   onChange,
