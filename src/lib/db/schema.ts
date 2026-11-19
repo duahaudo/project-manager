@@ -76,6 +76,7 @@ export const comments = sqliteTable("comments", {
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),
+  updatedAt: integer("updated_at", { mode: "timestamp" }),
 });
 
 export type Project = typeof projects.$inferSelect;

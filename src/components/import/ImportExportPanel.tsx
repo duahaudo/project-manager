@@ -47,20 +47,20 @@ export function ImportExportPanel({ projectKey }: { projectKey: string }) {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border p-4 dark:border-zinc-800">
+      <section className="rounded-lg border p-4">
         <h2 className="mb-2 text-lg font-semibold">Export</h2>
         <p className="mb-3 text-sm text-zinc-500">
           Download all tickets, epics, and project config as JSON.
         </p>
         <a
           href={`/api/export?projectKey=${projectKey}`}
-          className="inline-block rounded bg-zinc-200 px-4 py-2 text-sm hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+          className="inline-block rounded bg-zinc-200 px-4 py-2 text-sm hover:bg-zinc-300"
         >
           Download {projectKey}-export.json
         </a>
       </section>
 
-      <section className="rounded-lg border p-4 dark:border-zinc-800">
+      <section className="rounded-lg border p-4">
         <h2 className="mb-2 text-lg font-semibold">Import</h2>
         <p className="mb-3 text-sm text-zinc-500">
           Paste JSON spec to bulk-create epics + tickets. Existing project keys are reused.
@@ -69,7 +69,7 @@ export function ImportExportPanel({ projectKey }: { projectKey: string }) {
           <summary className="cursor-pointer text-sm text-zinc-500 hover:underline">
             Show example schema
           </summary>
-          <pre className="mt-2 overflow-x-auto rounded bg-zinc-100 p-3 text-xs dark:bg-zinc-900">
+          <pre className="mt-2 overflow-x-auto rounded bg-zinc-100 p-3 text-xs">
             {EXAMPLE}
           </pre>
         </details>
@@ -78,7 +78,7 @@ export function ImportExportPanel({ projectKey }: { projectKey: string }) {
           onChange={(e) => setText(e.target.value)}
           rows={14}
           placeholder="Paste JSON here…"
-          className="w-full rounded border px-3 py-2 font-mono text-xs dark:bg-zinc-900 dark:border-zinc-700"
+          className="w-full rounded border px-3 py-2 font-mono text-xs"
         />
         <div className="mt-3 flex items-center gap-3">
           <button

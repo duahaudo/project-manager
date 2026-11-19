@@ -1,16 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { TicketForm } from "./TicketForm";
+import { CommentsSection } from "./CommentsSection";
+import type { CommentItem } from "@/lib/actions/comments";
 import type { Ticket } from "@/lib/db/schema";
 
 type FieldValues = { phase: string[]; milestone: string[]; sprint: string[]; fixVersion: string[] };
-
-type JiraCommentItem = {
-  id: string;
-  author: string;
-  body: string;
-  createdAt: Date;
-};
 
 export function TicketDetailClient({
   ticket,
@@ -23,7 +18,7 @@ export function TicketDetailClient({
   childTickets,
   disableTypeChange,
   allTicketsForParent,
-  jiraComments,
+  comments,
 }: {
   ticket: Ticket;
   projectId: string;
@@ -35,7 +30,7 @@ export function TicketDetailClient({
   childTickets: Ticket[];
   disableTypeChange?: boolean;
   allTicketsForParent: Ticket[];
-  jiraComments?: JiraCommentItem[];
+  comments: CommentItem[];
 }) {
   const router = useRouter();
   return (
@@ -55,26 +50,12 @@ export function TicketDetailClient({
         onClose={() => router.back()}
         onSaved={() => router.refresh()}
       />
-      {jiraComments && jiraComments.length > 0 && (
-        <div className="border-t border-zinc-200 pt-4">
-          <h3 className="text-sm font-semibold text-zinc-700 mb-2">
-            JIRA Comments ({jiraComments.length})
-          </h3>
-          <div className="flex flex-col gap-4">
-            {jiraComments.map((comment) => (
-              <div key={comment.id} className="rounded border border-zinc-200 bg-zinc-50 px-4 py-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="font-medium text-zinc-800">{comment.author}</span>
-                  <span className="text-xs text-zinc-500">
-                    {comment.createdAt.toLocaleString()}
-                  </span>
-                </div>
-                <div className="text-sm text-zinc-700 whitespace-pre-wrap">{comment.body}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <CommentsSection
+        projectKey={projectKey}
+        ticketKey={ticket.key}
+        ticketId={ticket.id}
+        comments={comments}
+      />
     </div>
   );
 }

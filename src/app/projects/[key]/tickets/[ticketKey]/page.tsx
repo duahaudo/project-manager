@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getProjectByKey } from "@/lib/actions/projects";
 import { getTicketByKey, listAllTicketsByProject, listTicketsByProjectWithJira, listFieldValues, getParentTicket, getChildTickets } from "@/lib/actions/tickets";
+import { listComments, type CommentItem } from "@/lib/actions/comments";
 import { getJiraConfig } from "@/lib/db/schema";
 import { fetchJiraIssue } from "@/lib/jira/client";
 import { mapJiraIssueToTicket } from "@/lib/jira/mappers";
@@ -22,7 +23,7 @@ export default async function TicketDetailPage({
 
   const jiraConfig = getJiraConfig(project);
   let ticket;
-  let jiraComments: Array<{ id: string; author: string; body: string; createdAt: Date }> = [];
+  let comments: CommentItem[] = [];
   if (jiraConfig) {
     const issue = await fetchJiraIssue(
       { baseUrl: jiraConfig.baseUrl, email: jiraConfig.email, apiToken: jiraConfig.apiToken },
@@ -39,15 +40,16 @@ export default async function TicketDetailPage({
       { baseUrl: jiraConfig.baseUrl, email: jiraConfig.email, apiToken: jiraConfig.apiToken },
       ticketKey
     );
-    jiraComments = rawComments.map((c) => ({
+    comments = rawComments.map((c) => ({
       id: c.id,
-      author: c.author.displayName,
       body: c.body ? adfToMarkdown(c.body as import("@/lib/jira/types").AdfDocument) : "",
       createdAt: new Date(c.created),
+      updatedAt: c.updated && c.updated !== c.created ? new Date(c.updated) : null,
     }));
   } else {
     ticket = await getTicketByKey(ticketKey);
     if (!ticket) notFound();
+    comments = await listComments(ticket.id);
   }
 
   const allTickets = jiraConfig
@@ -93,7 +95,7 @@ export default async function TicketDetailPage({
           parentTicket={parentTicket}
           childTickets={childTickets}
           allTicketsForParent={allTicketsForParent}
-          jiraComments={jiraComments}
+          comments={comments}
         />
       </div>
     </div>

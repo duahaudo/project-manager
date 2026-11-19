@@ -1,11 +1,10 @@
 "use client";
 import { useState, useTransition } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
 import { createTicket, updateTicket, deleteTicket } from "@/lib/actions/tickets";
 import type { Ticket } from "@/lib/db/schema";
 import { MarkdownEditor } from "./MarkdownEditor";
+import { MarkdownPreview, PROSE_CLASSES } from "./MarkdownPreview";
+import { pasteImageAsMarkdown } from "./pasteImage";
 import { Combobox } from "@/components/ui/Combobox";
 import { RelatedTicketsPicker } from "./RelatedTicketsPicker";
 import { ParentSection } from "./ParentSection";
@@ -127,21 +126,7 @@ export function TicketForm({
   }
 
   function onPaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
-    const item = Array.from(e.clipboardData.items).find((i) => i.type.startsWith("image/"));
-    if (!item) return;
-    e.preventDefault();
-    const blob = item.getAsFile();
-    if (!blob) return;
-    const pos = e.currentTarget.selectionStart;
-    const currentDesc = t.description ?? "";
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result);
-      const md = `\n![pasted image](${dataUrl})\n`;
-      const next = currentDesc.slice(0, pos) + md + currentDesc.slice(pos);
-      set("description", next);
-    };
-    reader.readAsDataURL(blob);
+    pasteImageAsMarkdown(e, t.description ?? "", (next) => set("description", next));
   }
 
   function save() {
@@ -293,20 +278,10 @@ export function TicketForm({
                 ) : (
                   <div
                     onClick={() => setDescMode("edit")}
-                    className="flex-1 min-h-[200px] overflow-y-auto cursor-text rounded border border-zinc-200 bg-white px-3 py-3 text-sm leading-relaxed text-zinc-800 [&_a]:text-indigo-600 [&_a]:underline [&_code]:rounded [&_code]:bg-zinc-100 [&_code]:px-1 [&_code]:py-0.5 [&_h1]:mt-2 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mt-2 [&_h2]:mb-1 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-2 [&_h3]:font-semibold [&_img]:my-2 [&_img]:max-w-full [&_img]:rounded [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-zinc-100 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-5"
+                    className={`flex-1 min-h-[200px] overflow-y-auto cursor-text rounded border border-zinc-200 bg-white px-3 py-3 ${PROSE_CLASSES}`}
                   >
                     {t.description ? (
-                      <ReactMarkdown
-                        remarkPlugins={[remarkGfm]}
-                        rehypePlugins={[rehypeRaw]}
-                        urlTransform={(url) => url}
-                        components={{
-                          a: (p) => <a {...p} target="_blank" rel="noopener noreferrer" className="text-indigo-600 underline" />,
-                          img: ({ src, alt }) => src ? <img src={src} alt={alt ?? ""} className="max-w-full rounded" /> : null,
-                        }}
-                      >
-                        {t.description}
-                      </ReactMarkdown>
+                      <MarkdownPreview>{t.description}</MarkdownPreview>
                     ) : (
                       <span className="italic text-zinc-500">No description. Click to add.</span>
                     )}

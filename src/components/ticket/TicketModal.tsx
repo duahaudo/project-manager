@@ -1,8 +1,10 @@
 "use client";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TicketForm } from "./TicketForm";
 import { CopyLinkButton } from "./CopyLinkButton";
+import { CommentsSection } from "./CommentsSection";
+import { listComments, type CommentItem } from "@/lib/actions/comments";
 import type { Ticket } from "@/lib/db/schema";
 
 type FieldValues = { phase: string[]; milestone: string[]; sprint: string[]; fixVersion: string[] };
@@ -34,6 +36,13 @@ export function TicketModal({
 }) {
   const router = useRouter();
   const resolvedChildTickets = childTickets ?? (allTickets && ticket ? allTickets.filter((t) => t.parentId === ticket.id) : []);
+
+  const ticketId = mode === "edit" ? ticket?.id : undefined;
+  const [comments, setComments] = useState<CommentItem[] | null>(null);
+  const loadComments = useCallback(() => {
+    if (ticketId) listComments(ticketId).then(setComments);
+  }, [ticketId]);
+  useEffect(loadComments, [loadComments]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -115,6 +124,17 @@ export function TicketModal({
             onClose={onClose}
             onChanged={() => router.refresh()}
           />
+          {mode === "edit" && ticket && comments && (
+            <div className="mt-6">
+              <CommentsSection
+                projectKey={projectKey}
+                ticketKey={ticket.key}
+                ticketId={ticket.id}
+                comments={comments}
+                onChanged={loadComments}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

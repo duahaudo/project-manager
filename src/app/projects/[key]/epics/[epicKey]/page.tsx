@@ -7,6 +7,7 @@ import {
   listFieldValues,
   getChildTickets,
 } from "@/lib/actions/tickets";
+import { listComments } from "@/lib/actions/comments";
 import { TicketDetailClient } from "@/components/ticket/TicketDetailClient";
 import { CopyLinkButton } from "@/components/ticket/CopyLinkButton";
 
@@ -25,10 +26,11 @@ export default async function EpicDetailPage({
   const ticket = await getTicketByKey(epicKey);
   if (!ticket || ticket.type !== "epic") notFound();
 
-  const [allTicketsForParent, fieldValues, childTickets] = await Promise.all([
+  const [allTicketsForParent, fieldValues, childTickets, comments] = await Promise.all([
     listAllTicketsByProject(project.id),
     listFieldValues(project.id),
     getChildTickets(ticket.id, ticket.type),
+    listComments(ticket.id),
   ]);
 
   const epicUrl = `/projects/${key}/epics/${epicKey}`;
@@ -58,6 +60,7 @@ export default async function EpicDetailPage({
             childTickets={childTickets}
             disableTypeChange={true}
             allTicketsForParent={allTicketsForParent}
+            comments={comments}
           />
         </div>
       </div>

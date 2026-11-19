@@ -1,5 +1,5 @@
 import "server-only";
-import { JiraApiError, type JiraSearchResult, type JiraTransitionsResult, type JiraIssue } from "./types";
+import { JiraApiError, type JiraSearchResult, type JiraTransitionsResult, type JiraIssue, type AdfDocument } from "./types";
 
 export type JiraCredentials = {
   baseUrl: string;
@@ -27,6 +27,7 @@ export async function jiraFetch<T>(creds: JiraCredentials, path: string, init?: 
     const text = await res.text().catch(() => "");
     throw new JiraApiError(res.status, `JIRA ${res.status}: ${text.slice(0, 200)}`);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -109,6 +110,7 @@ export type JiraComment = {
   author: { displayName: string };
   body: unknown; // ADF document
   created: string;
+  updated?: string;
 };
 
 export async function fetchJiraComments(
@@ -123,18 +125,32 @@ export async function fetchJiraComments(
 export async function addJiraComment(
   creds: JiraCredentials,
   issueKey: string,
-  bodyText: string
+  body: AdfDocument
 ): Promise<void> {
   await jiraFetch<void>(creds, `/issue/${issueKey}/comment`, {
     method: "POST",
-    body: JSON.stringify({
-      body: {
-        version: 1,
-        type: "doc",
-        content: [{ type: "paragraph", content: [{ type: "text", text: bodyText }] }],
-      },
-    }),
+    body: JSON.stringify({ body }),
   });
+}
+
+export async function updateJiraComment(
+  creds: JiraCredentials,
+  issueKey: string,
+  commentId: string,
+  body: AdfDocument
+): Promise<void> {
+  await jiraFetch<void>(creds, `/issue/${issueKey}/comment/${commentId}`, {
+    method: "PUT",
+    body: JSON.stringify({ body }),
+  });
+}
+
+export async function deleteJiraComment(
+  creds: JiraCredentials,
+  issueKey: string,
+  commentId: string
+): Promise<void> {
+  await jiraFetch<void>(creds, `/issue/${issueKey}/comment/${commentId}`, { method: "DELETE" });
 }
 
 export async function fetchJiraProjectStatuses(
