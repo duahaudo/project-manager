@@ -129,8 +129,67 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         },
       },
     },
+    {
+      name: "list_comments",
+      description: "List comments on a ticket (oldest first)",
+      inputSchema: {
+        type: "object",
+        required: ["key"],
+        properties: {
+          key: { type: "string", description: "Ticket key (e.g. ABT-1)" },
+        },
+      },
+    },
+    {
+      name: "add_comment",
+      description: "Add a comment to a ticket",
+      inputSchema: {
+        type: "object",
+        required: ["key", "body"],
+        properties: {
+          key: { type: "string", description: "Ticket key (e.g. ABT-1)" },
+          body: { type: "string", description: "Comment body (markdown)" },
+        },
+      },
+    },
+    {
+      name: "update_comment",
+      description: "Edit a comment by its id",
+      inputSchema: {
+        type: "object",
+        required: ["id", "body"],
+        properties: {
+          id: { type: "string", description: "Comment id (from list_comments)" },
+          body: { type: "string", description: "New comment body (markdown)" },
+        },
+      },
+    },
+    {
+      name: "delete_comment",
+      description: "Delete a comment by its id",
+      inputSchema: {
+        type: "object",
+        required: ["id"],
+        properties: {
+          id: { type: "string", description: "Comment id (from list_comments)" },
+        },
+      },
+    },
   ],
 }));
+
+async function findTicketId(key: string) {
+  const rows = await db
+    .select({ id: schema.tickets.id })
+    .from(schema.tickets)
+    .where(eq(schema.tickets.key, key))
+    .limit(1);
+  return rows[0]?.id ?? null;
+}
+
+function notFound(text: string) {
+  return { content: [{ type: "text", text }], isError: true };
+}
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args } = request.params;
@@ -425,6 +484,50 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           },
         ],
       };
+    }
+
+    if (name === "list_comments") {
+      const { key } = args as { key: string };
+      const ticket = await findTicketId(key);
+      if (!ticket) return notFound(`Ticket ${key} not found`);
+      const rows = await db
+        .select()
+        .from(schema.comments)
+        .where(eq(schema.comments.ticketId, ticket))
+        .orderBy(asc(schema.comments.createdAt));
+      return { content: [{ type: "text", text: JSON.stringify(rows, null, 2) }] };
+    }
+
+    if (name === "add_comment") {
+      const { key, body } = args as { key: string; body: string };
+      if (!body.trim()) return notFound("Comment body is empty");
+      const ticket = await findTicketId(key);
+      if (!ticket) return notFound(`Ticket ${key} not found`);
+      const id = randomUUID();
+      await db.insert(schema.comments).values({ id, ticketId: ticket, body: body.trim() });
+      return { content: [{ type: "text", text: JSON.stringify({ id, key }, null, 2) }] };
+    }
+
+    if (name === "update_comment") {
+      const { id, body } = args as { id: string; body: string };
+      if (!body.trim()) return notFound("Comment body is empty");
+      const res = await db
+        .update(schema.comments)
+        .set({ body: body.trim(), updatedAt: new Date() })
+        .where(eq(schema.comments.id, id))
+        .returning({ id: schema.comments.id });
+      if (!res[0]) return notFound(`Comment ${id} not found`);
+      return { content: [{ type: "text", text: JSON.stringify({ id, message: "Comment updated" }, null, 2) }] };
+    }
+
+    if (name === "delete_comment") {
+      const { id } = args as { id: string };
+      const res = await db
+        .delete(schema.comments)
+        .where(eq(schema.comments.id, id))
+        .returning({ id: schema.comments.id });
+      if (!res[0]) return notFound(`Comment ${id} not found`);
+      return { content: [{ type: "text", text: JSON.stringify({ id, message: "Comment deleted" }, null, 2) }] };
     }
 
     return {

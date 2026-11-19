@@ -20977,7 +20977,8 @@ var comments = sqliteTable("comments", {
   ticketId: text("ticket_id").notNull().references(() => tickets.id, { onDelete: "cascade" }),
   author: text("author"),
   body: text("body").notNull(),
-  createdAt: integer2("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`)
+  createdAt: integer2("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+  updatedAt: integer2("updated_at", { mode: "timestamp" })
 });
 function getJiraConfig(project) {
   if (!project.jiraBaseUrl || !project.jiraEmail || !project.jiraApiToken || !project.jiraProjectKey) {
@@ -21140,9 +21141,62 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           parentId: { type: "string", description: "Parent ticket ID" }
         }
       }
+    },
+    {
+      name: "list_comments",
+      description: "List comments on a ticket (oldest first)",
+      inputSchema: {
+        type: "object",
+        required: ["key"],
+        properties: {
+          key: { type: "string", description: "Ticket key (e.g. ABT-1)" }
+        }
+      }
+    },
+    {
+      name: "add_comment",
+      description: "Add a comment to a ticket",
+      inputSchema: {
+        type: "object",
+        required: ["key", "body"],
+        properties: {
+          key: { type: "string", description: "Ticket key (e.g. ABT-1)" },
+          body: { type: "string", description: "Comment body (markdown)" }
+        }
+      }
+    },
+    {
+      name: "update_comment",
+      description: "Edit a comment by its id",
+      inputSchema: {
+        type: "object",
+        required: ["id", "body"],
+        properties: {
+          id: { type: "string", description: "Comment id (from list_comments)" },
+          body: { type: "string", description: "New comment body (markdown)" }
+        }
+      }
+    },
+    {
+      name: "delete_comment",
+      description: "Delete a comment by its id",
+      inputSchema: {
+        type: "object",
+        required: ["id"],
+        properties: {
+          id: { type: "string", description: "Comment id (from list_comments)" }
+        }
+      }
     }
   ]
 }));
+async function findTicketId(key) {
+  const rows = await db.select({ id: tickets.id }).from(tickets).where(eq(tickets.key, key)).limit(1);
+  return rows[0]?.id ?? null;
+}
+function notFound(text2) {
+  return { content: [{ type: "text", text: text2 }], isError: true };
+}
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args } = request.params;
   try {
@@ -21346,6 +21400,35 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           }
         ]
       };
+    }
+    if (name === "list_comments") {
+      const { key } = args;
+      const ticket = await findTicketId(key);
+      if (!ticket) return notFound(`Ticket ${key} not found`);
+      const rows = await db.select().from(comments).where(eq(comments.ticketId, ticket)).orderBy(asc(comments.createdAt));
+      return { content: [{ type: "text", text: JSON.stringify(rows, null, 2) }] };
+    }
+    if (name === "add_comment") {
+      const { key, body } = args;
+      if (!body.trim()) return notFound("Comment body is empty");
+      const ticket = await findTicketId(key);
+      if (!ticket) return notFound(`Ticket ${key} not found`);
+      const id = (0, import_node_crypto.randomUUID)();
+      await db.insert(comments).values({ id, ticketId: ticket, body: body.trim() });
+      return { content: [{ type: "text", text: JSON.stringify({ id, key }, null, 2) }] };
+    }
+    if (name === "update_comment") {
+      const { id, body } = args;
+      if (!body.trim()) return notFound("Comment body is empty");
+      const res = await db.update(comments).set({ body: body.trim(), updatedAt: /* @__PURE__ */ new Date() }).where(eq(comments.id, id)).returning({ id: comments.id });
+      if (!res[0]) return notFound(`Comment ${id} not found`);
+      return { content: [{ type: "text", text: JSON.stringify({ id, message: "Comment updated" }, null, 2) }] };
+    }
+    if (name === "delete_comment") {
+      const { id } = args;
+      const res = await db.delete(comments).where(eq(comments.id, id)).returning({ id: comments.id });
+      if (!res[0]) return notFound(`Comment ${id} not found`);
+      return { content: [{ type: "text", text: JSON.stringify({ id, message: "Comment deleted" }, null, 2) }] };
     }
     return {
       content: [{ type: "text", text: `Unknown tool: ${name}` }],
