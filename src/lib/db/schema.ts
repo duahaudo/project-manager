@@ -13,6 +13,8 @@ export const projects = sqliteTable("projects", {
   ticketCounter: integer("ticket_counter").notNull().default(0),
   isDefault: integer("is_default", { mode: "boolean" }).notNull().default(false),
   rank: text("rank").notNull().default(""),
+  members: text("members", { mode: "json" }).notNull().$type<string[]>().default(sql`'[]'`),
+  closed: integer("closed", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),
@@ -41,6 +43,7 @@ export const tickets = sqliteTable("tickets", {
   priority: text("priority").notNull().default("med"), // lowest|low|med|high|highest
   labels: text("labels", { mode: "json" }).$type<string[]>().default(sql`'[]'`),
   storyPoints: integer("story_points"),
+  assignee: text("assignee"),
   sprint: text("sprint"),
   fixVersion: text("fix_version"),
   milestone: text("milestone"),

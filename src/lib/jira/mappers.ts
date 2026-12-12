@@ -37,6 +37,7 @@ export function mapJiraIssueToTicket(
     projectId,
     parentId: f.parent?.id ?? null,
     relatedIds: [],
+    assignee: null,
     title: f.summary,
     description: f.description ? JSON.stringify(f.description) : null,
     type: TYPE_MAP[rawType] ?? "task",

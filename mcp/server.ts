@@ -67,6 +67,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           sprint: { type: "string", description: "Filter by sprint name" },
           milestone: { type: "string", description: "Filter by milestone" },
           phase: { type: "string", description: "Filter by phase" },
+          assignee: { type: "string", description: "Filter by assignee (a board member name)" },
           limit: { type: "number", description: "Max results (default: 50)" },
         },
       },
@@ -99,6 +100,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           sprint: { type: "string", description: "Sprint name" },
           milestone: { type: "string", description: "Milestone name" },
           phase: { type: "string", description: "Phase name" },
+          assignee: { type: "string", description: "Assignee (a board member name)" },
           labels: {
             type: "array",
             items: { type: "string" },
@@ -124,6 +126,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           sprint: { type: "string", description: "Sprint name" },
           milestone: { type: "string", description: "Milestone name" },
           phase: { type: "string", description: "Phase name" },
+          assignee: { type: "string", description: "Assignee (a board member name); empty string clears it" },
           labels: { type: "array", items: { type: "string" } },
           parentId: { type: "string", description: "Parent ticket ID" },
         },
@@ -149,6 +152,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         properties: {
           key: { type: "string", description: "Ticket key (e.g. ABT-1)" },
           body: { type: "string", description: "Comment body (markdown)" },
+          author: { type: "string", description: "Comment author name" },
         },
       },
     },
@@ -213,6 +217,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 statuses: p.statuses,
                 ticketCounter: p.ticketCounter,
                 isDefault: p.isDefault,
+                members: p.members,
+                closed: p.closed,
               })),
               null,
               2
@@ -250,6 +256,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         sprint,
         milestone,
         phase,
+        assignee,
         limit = 50,
       } = args as {
         projectKey?: string;
@@ -260,6 +267,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         sprint?: string;
         milestone?: string;
         phase?: string;
+        assignee?: string;
         limit?: number;
       };
 
@@ -286,6 +294,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (sprint) conditions.push(eq(schema.tickets.sprint, sprint) as ReturnType<typeof eq>);
       if (milestone) conditions.push(eq(schema.tickets.milestone, milestone) as ReturnType<typeof eq>);
       if (phase) conditions.push(eq(schema.tickets.phase, phase) as ReturnType<typeof eq>);
+      if (assignee) conditions.push(eq(schema.tickets.assignee, assignee) as ReturnType<typeof eq>);
       if (query) {
         conditions.push(
           or(
@@ -320,6 +329,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                   sprint: t.sprint,
                   milestone: t.milestone,
                   phase: t.phase,
+                  assignee: t.assignee,
                   labels: t.labels,
                   parentId: t.parentId,
                   description: t.description,
@@ -348,6 +358,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         sprint,
         milestone,
         phase,
+        assignee,
         labels,
       } = args as {
         projectKey: string;
@@ -361,6 +372,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         sprint?: string;
         milestone?: string;
         phase?: string;
+        assignee?: string;
         labels?: string[];
       };
 
@@ -409,6 +421,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           sprint: sprint ?? null,
           milestone: milestone ?? null,
           phase: phase ?? null,
+          assignee: assignee ?? null,
           labels: labels ?? [],
           relatedIds: [],
           rank,
@@ -442,6 +455,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         sprint?: string;
         milestone?: string;
         phase?: string;
+        assignee?: string;
         labels?: string[];
         parentId?: string;
       };
@@ -468,6 +482,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (fields.sprint !== undefined) updates.sprint = fields.sprint;
       if (fields.milestone !== undefined) updates.milestone = fields.milestone;
       if (fields.phase !== undefined) updates.phase = fields.phase;
+      if (fields.assignee !== undefined) updates.assignee = fields.assignee || null;
       if (fields.labels !== undefined) updates.labels = fields.labels;
       if (fields.parentId !== undefined) updates.parentId = fields.parentId;
 
@@ -499,12 +514,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     if (name === "add_comment") {
-      const { key, body } = args as { key: string; body: string };
+      const { key, body, author } = args as { key: string; body: string; author?: string };
       if (!body.trim()) return notFound("Comment body is empty");
       const ticket = await findTicketId(key);
       if (!ticket) return notFound(`Ticket ${key} not found`);
       const id = randomUUID();
-      await db.insert(schema.comments).values({ id, ticketId: ticket, body: body.trim() });
+      await db.insert(schema.comments).values({ id, ticketId: ticket, body: body.trim(), author: author ?? null });
       return { content: [{ type: "text", text: JSON.stringify({ id, key }, null, 2) }] };
     }
 

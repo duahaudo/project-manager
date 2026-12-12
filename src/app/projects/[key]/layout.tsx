@@ -4,6 +4,8 @@ import { getProjectByKey } from "@/lib/actions/projects";
 import { listFieldValues } from "@/lib/actions/tickets";
 import { NewTicketButton } from "@/components/ticket/NewTicketButton";
 import { QuickJump } from "@/components/layout/QuickJump";
+import { MembersProvider } from "@/components/project/ProjectMembers";
+import { ProjectSettingsButton } from "@/components/project/ProjectSettingsButton";
 
 export default async function ProjectLayout({
   children,
@@ -44,10 +46,18 @@ export default async function ProjectLayout({
             <Link href={`/projects/${project.key}/epics`} className="hover:underline">Epics</Link>
             <Link href={`/projects/${project.key}/import`} className="hover:underline">Import</Link>
             <Link href={`/api-docs`} className="hover:underline text-zinc-500">API</Link>
+            <ProjectSettingsButton
+              key={`${project.members.join(",")}|${project.closed}`}
+              projectId={project.id}
+              members={project.members}
+              closed={project.closed}
+            />
           </nav>
         </div>
       </header>
-      <main className="flex-1 min-h-0 flex flex-col overflow-hidden">{children}</main>
+      <MembersProvider members={project.members}>
+        <main className="flex-1 min-h-0 flex flex-col overflow-hidden">{children}</main>
+      </MembersProvider>
     </div>
   );
 }

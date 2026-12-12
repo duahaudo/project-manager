@@ -11,6 +11,8 @@ const ProjectSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
   isDefault: z.boolean().optional(),
+  statuses: z.array(z.string().min(1)).min(1).optional(),
+  members: z.array(z.string().min(1)).optional(),
   jiraBaseUrl: z.string().optional(),
   jiraEmail: z.string().optional(),
   jiraApiToken: z.string().optional(),
@@ -38,6 +40,8 @@ export async function createProject(input: z.infer<typeof ProjectSchema>) {
     description: data.description ?? null,
     isDefault: becomesDefault,
     rank,
+    ...(data.statuses && { statuses: data.statuses }),
+    members: data.members ?? [],
     jiraBaseUrl: data.jiraBaseUrl ?? null,
     jiraEmail: data.jiraEmail ?? null,
     jiraApiToken: data.jiraApiToken ?? null,
@@ -46,6 +50,20 @@ export async function createProject(input: z.infer<typeof ProjectSchema>) {
   });
   revalidatePath("/");
   return { id, key: data.key };
+}
+
+const ProjectUpdateSchema = z.object({
+  name: z.string().min(1).optional(),
+  description: z.string().nullable().optional(),
+  statuses: z.array(z.string().min(1)).min(1).optional(),
+  members: z.array(z.string().min(1)).optional(),
+  closed: z.boolean().optional(),
+});
+
+export async function updateProject(id: string, input: z.infer<typeof ProjectUpdateSchema>) {
+  const data = ProjectUpdateSchema.parse(input);
+  await db.update(schema.projects).set(data).where(eq(schema.projects.id, id));
+  revalidatePath("/");
 }
 
 export async function setDefaultProject(id: string) {

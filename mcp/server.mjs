@@ -20929,6 +20929,8 @@ var projects = sqliteTable("projects", {
   ticketCounter: integer2("ticket_counter").notNull().default(0),
   isDefault: integer2("is_default", { mode: "boolean" }).notNull().default(false),
   rank: text("rank").notNull().default(""),
+  members: text("members", { mode: "json" }).notNull().$type().default(sql`'[]'`),
+  closed: integer2("closed", { mode: "boolean" }).notNull().default(false),
   createdAt: integer2("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
   jiraBaseUrl: text("jira_base_url"),
   jiraEmail: text("jira_email"),
@@ -20951,6 +20953,7 @@ var tickets = sqliteTable("tickets", {
   // lowest|low|med|high|highest
   labels: text("labels", { mode: "json" }).$type().default(sql`'[]'`),
   storyPoints: integer2("story_points"),
+  assignee: text("assignee"),
   sprint: text("sprint"),
   fixVersion: text("fix_version"),
   milestone: text("milestone"),
@@ -21079,6 +21082,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           sprint: { type: "string", description: "Filter by sprint name" },
           milestone: { type: "string", description: "Filter by milestone" },
           phase: { type: "string", description: "Filter by phase" },
+          assignee: { type: "string", description: "Filter by assignee (a board member name)" },
           limit: { type: "number", description: "Max results (default: 50)" }
         }
       }
@@ -21111,6 +21115,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           sprint: { type: "string", description: "Sprint name" },
           milestone: { type: "string", description: "Milestone name" },
           phase: { type: "string", description: "Phase name" },
+          assignee: { type: "string", description: "Assignee (a board member name)" },
           labels: {
             type: "array",
             items: { type: "string" },
@@ -21136,6 +21141,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           sprint: { type: "string", description: "Sprint name" },
           milestone: { type: "string", description: "Milestone name" },
           phase: { type: "string", description: "Phase name" },
+          assignee: { type: "string", description: "Assignee (a board member name); empty string clears it" },
           labels: { type: "array", items: { type: "string" } },
           parentId: { type: "string", description: "Parent ticket ID" }
         }
@@ -21160,7 +21166,8 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         required: ["key", "body"],
         properties: {
           key: { type: "string", description: "Ticket key (e.g. ABT-1)" },
-          body: { type: "string", description: "Comment body (markdown)" }
+          body: { type: "string", description: "Comment body (markdown)" },
+          author: { type: "string", description: "Comment author name" }
         }
       }
     },
@@ -21213,7 +21220,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 description: p.description,
                 statuses: p.statuses,
                 ticketCounter: p.ticketCounter,
-                isDefault: p.isDefault
+                isDefault: p.isDefault,
+                members: p.members,
+                closed: p.closed
               })),
               null,
               2
@@ -21245,6 +21254,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         sprint,
         milestone,
         phase,
+        assignee,
         limit = 50
       } = args;
       const conditions = [];
@@ -21264,6 +21274,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (sprint) conditions.push(eq(tickets.sprint, sprint));
       if (milestone) conditions.push(eq(tickets.milestone, milestone));
       if (phase) conditions.push(eq(tickets.phase, phase));
+      if (assignee) conditions.push(eq(tickets.assignee, assignee));
       if (query) {
         conditions.push(
           or(
@@ -21291,6 +21302,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                   sprint: t.sprint,
                   milestone: t.milestone,
                   phase: t.phase,
+                  assignee: t.assignee,
                   labels: t.labels,
                   parentId: t.parentId,
                   description: t.description,
@@ -21318,6 +21330,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         sprint,
         milestone,
         phase,
+        assignee,
         labels
       } = args;
       const proj = await db.select().from(projects).where(eq(projects.key, projectKey)).limit(1);
@@ -21354,6 +21367,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           sprint: sprint ?? null,
           milestone: milestone ?? null,
           phase: phase ?? null,
+          assignee: assignee ?? null,
           labels: labels ?? [],
           relatedIds: [],
           rank
@@ -21388,6 +21402,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (fields.sprint !== void 0) updates.sprint = fields.sprint;
       if (fields.milestone !== void 0) updates.milestone = fields.milestone;
       if (fields.phase !== void 0) updates.phase = fields.phase;
+      if (fields.assignee !== void 0) updates.assignee = fields.assignee || null;
       if (fields.labels !== void 0) updates.labels = fields.labels;
       if (fields.parentId !== void 0) updates.parentId = fields.parentId;
       await db.update(tickets).set(updates).where(eq(tickets.id, existing[0].id));
@@ -21408,12 +21423,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       return { content: [{ type: "text", text: JSON.stringify(rows, null, 2) }] };
     }
     if (name === "add_comment") {
-      const { key, body } = args;
+      const { key, body, author } = args;
       if (!body.trim()) return notFound("Comment body is empty");
       const ticket = await findTicketId(key);
       if (!ticket) return notFound(`Ticket ${key} not found`);
       const id = randomUUID();
-      await db.insert(comments).values({ id, ticketId: ticket, body: body.trim() });
+      await db.insert(comments).values({ id, ticketId: ticket, body: body.trim(), author: author ?? null });
       return { content: [{ type: "text", text: JSON.stringify({ id, key }, null, 2) }] };
     }
     if (name === "update_comment") {

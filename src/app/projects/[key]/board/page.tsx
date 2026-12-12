@@ -62,6 +62,7 @@ export default async function BoardPage({
     const fixVersions = getVals(sp.fixVersion);
     const priorities = getVals(sp.priority);
     const types = getVals(sp.type);
+    const assignees = getVals(sp.assignee);
     if (epics.length && !epics.includes(t.parentId ?? "")) return false;
     if (phases.length && !phases.includes(t.phase ?? "")) return false;
     if (milestones.length && !milestones.includes(t.milestone ?? "")) return false;
@@ -69,6 +70,7 @@ export default async function BoardPage({
     if (fixVersions.length && !fixVersions.includes(t.fixVersion ?? "")) return false;
     if (priorities.length && !priorities.includes(t.priority ?? "")) return false;
     if (types.length && !types.includes(t.type)) return false;
+    if (assignees.length && !assignees.includes(t.assignee ?? "")) return false;
     if (sp.q) {
       const q = sp.q.toLowerCase();
       if (!t.title.toLowerCase().includes(q) && !t.key.toLowerCase().includes(q)) return false;
@@ -88,6 +90,7 @@ export default async function BoardPage({
     { key: "fixVersion", label: "Fix Version", options: uniq(all.map((t) => t.fixVersion)).map((v) => ({ value: v, label: v })) },
     { key: "priority", label: "Priority", options: PRIORITY_OPTS },
     { key: "type", label: "Type", options: TYPE_OPTS },
+    { key: "assignee", label: "Assignee", options: uniq([...project.members, ...all.map((t) => t.assignee)]).map((v) => ({ value: v, label: v })) },
   ];
 
   return (

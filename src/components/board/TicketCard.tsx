@@ -57,6 +57,11 @@ export function TicketCard({
         <span className="ml-auto text-zinc-400">{priorityLabel[ticket.priority]}</span>
       </div>
       <p className="mt-1 text-sm text-zinc-900">{ticket.title}</p>
+      {ticket.assignee && (
+        <span className="mt-1 inline-block rounded bg-indigo-50 px-1 text-[10px] text-indigo-700">
+          @{ticket.assignee}
+        </span>
+      )}
       {(ticket.phase || ticket.milestone || ticket.sprint) && (
         <div className="mt-1 flex flex-wrap gap-1 text-[10px] text-zinc-600">
           {ticket.phase && <span className="rounded bg-zinc-100 px-1">P:{ticket.phase}</span>}

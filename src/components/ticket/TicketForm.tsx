@@ -9,6 +9,7 @@ import { Combobox } from "@/components/ui/Combobox";
 import { RelatedTicketsPicker } from "./RelatedTicketsPicker";
 import { ParentSection } from "./ParentSection";
 import { ChildrenSection } from "./ChildrenSection";
+import { useMembers } from "@/components/project/ProjectMembers";
 
 type FieldValues = { phase: string[]; milestone: string[]; sprint: string[]; fixVersion: string[] };
 
@@ -20,7 +21,7 @@ function toDateInput(d: Date | null | undefined): string {
 
 type Draft = Pick<
   Ticket,
-  | "title" | "description" | "type" | "priority" | "status"
+  | "title" | "description" | "type" | "priority" | "status" | "assignee"
   | "phase" | "milestone" | "sprint" | "fixVersion" | "storyPoints"
 > & {
   relatedIds: string[];
@@ -72,6 +73,7 @@ export function TicketForm({
         type: ticket.type,
         priority: ticket.priority,
         status: ticket.status,
+        assignee: ticket.assignee,
         phase: ticket.phase,
         milestone: ticket.milestone,
         sprint: ticket.sprint,
@@ -89,6 +91,7 @@ export function TicketForm({
         type: "task",
         priority: "med",
         status: statuses[0],
+        assignee: null,
         phase: null,
         milestone: null,
         sprint: null,
@@ -101,6 +104,7 @@ export function TicketForm({
         parentId: defaultParentId ?? null,
       };
 
+  const members = useMembers();
   const [t, setT] = useState<Draft>(initial);
   const [currentParent, setCurrentParent] = useState<Ticket | null>(() => {
     if (parentTicket) return parentTicket;
@@ -145,6 +149,7 @@ export function TicketForm({
             type: t.type as "story" | "bug" | "task" | "epic",
             priority: t.priority as "lowest" | "low" | "med" | "high" | "highest",
             status: t.status,
+            assignee: t.assignee ?? undefined,
             phase: t.phase ?? undefined,
             milestone: t.milestone ?? undefined,
             sprint: t.sprint ?? undefined,
@@ -164,6 +169,7 @@ export function TicketForm({
             type: t.type as "story" | "bug" | "task" | "epic",
             priority: t.priority as "lowest" | "low" | "med" | "high" | "highest",
             status: t.status,
+            assignee: t.assignee,
             phase: t.phase,
             milestone: t.milestone,
             sprint: t.sprint,
@@ -338,6 +344,20 @@ export function TicketForm({
               {statuses.map((s) => (
                 <option key={s} value={s}>
                   {s}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Assignee">
+            <select
+              value={t.assignee ?? ""}
+              onChange={(e) => set("assignee", e.target.value || null)}
+              className="w-full rounded border border-zinc-300 bg-white px-2 py-1 text-zinc-900"
+            >
+              <option value="">Unassigned</option>
+              {(t.assignee && !members.includes(t.assignee) ? [t.assignee, ...members] : members).map((m) => (
+                <option key={m} value={m}>
+                  {m}
                 </option>
               ))}
             </select>
