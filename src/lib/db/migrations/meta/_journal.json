@@ -106,6 +106,13 @@
       "when": 1797043877277,
       "tag": "0014_board_members_assignee_closed",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1797095005524,
+      "tag": "0015_project_favorite",
+      "breakpoints": true
     }
   ]
 }

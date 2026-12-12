@@ -219,6 +219,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 isDefault: p.isDefault,
                 members: p.members,
                 closed: p.closed,
+                favorite: p.favorite,
               })),
               null,
               2

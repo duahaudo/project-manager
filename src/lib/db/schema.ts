@@ -15,6 +15,7 @@ export const projects = sqliteTable("projects", {
   rank: text("rank").notNull().default(""),
   members: text("members", { mode: "json" }).notNull().$type<string[]>().default(sql`'[]'`),
   closed: integer("closed", { mode: "boolean" }).notNull().default(false),
+  favorite: integer("favorite", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

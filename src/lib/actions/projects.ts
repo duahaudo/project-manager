@@ -58,6 +58,7 @@ const ProjectUpdateSchema = z.object({
   statuses: z.array(z.string().min(1)).min(1).optional(),
   members: z.array(z.string().min(1)).optional(),
   closed: z.boolean().optional(),
+  favorite: z.boolean().optional(),
 });
 
 export async function updateProject(id: string, input: z.infer<typeof ProjectUpdateSchema>) {

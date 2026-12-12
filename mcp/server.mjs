@@ -20931,6 +20931,7 @@ var projects = sqliteTable("projects", {
   rank: text("rank").notNull().default(""),
   members: text("members", { mode: "json" }).notNull().$type().default(sql`'[]'`),
   closed: integer2("closed", { mode: "boolean" }).notNull().default(false),
+  favorite: integer2("favorite", { mode: "boolean" }).notNull().default(false),
   createdAt: integer2("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
   jiraBaseUrl: text("jira_base_url"),
   jiraEmail: text("jira_email"),
@@ -21222,7 +21223,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 ticketCounter: p.ticketCounter,
                 isDefault: p.isDefault,
                 members: p.members,
-                closed: p.closed
+                closed: p.closed,
+                favorite: p.favorite
               })),
               null,
               2
