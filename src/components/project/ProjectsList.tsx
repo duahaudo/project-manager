@@ -77,17 +77,19 @@ function SortableProjectCard({
       >
         ⠿
       </div>
-      <button
-        onClick={() => onToggleFavorite(p)}
-        disabled={pending}
-        title={p.favorite ? "Unfavorite" : "Favorite"}
-        className={`absolute right-3 top-3 rounded p-1 text-lg leading-none ${
-          p.favorite ? "text-amber-500" : "text-zinc-300 hover:text-amber-400"
-        }`}
-        aria-label={p.favorite ? "Unfavorite" : "Favorite"}
-      >
-        {p.favorite ? "★" : "☆"}
-      </button>
+      {!p.closed && (
+        <button
+          onClick={() => onToggleFavorite(p)}
+          disabled={pending}
+          title={p.favorite ? "Unfavorite" : "Favorite"}
+          className={`absolute right-3 top-3 rounded p-1 text-lg leading-none ${
+            p.favorite ? "text-amber-500" : "text-zinc-300 hover:text-amber-400"
+          }`}
+          aria-label={p.favorite ? "Unfavorite" : "Favorite"}
+        >
+          {p.favorite ? "★" : "☆"}
+        </button>
+      )}
       <Link href={`/projects/${p.key}/board`} className="block px-6">
         <div className="flex items-center justify-between">
           <span className="font-mono text-sm text-indigo-600">{p.key}</span>
@@ -97,20 +99,22 @@ function SortableProjectCard({
         {p.description && <p className="mt-1 text-sm text-zinc-600">{p.description}</p>}
       </Link>
       <div className="mt-3 flex items-center justify-between px-6 text-xs text-zinc-600">
-        <label className="flex items-center gap-1.5">
-          <input
-            type="checkbox"
-            checked={p.isDefault}
-            disabled={pending || p.isDefault}
-            onChange={() => onSetDefault(p)}
-            className="accent-indigo-600"
-          />
-          Make it default
-        </label>
+        {!p.closed && (
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={p.isDefault}
+              disabled={pending || p.isDefault}
+              onChange={() => onSetDefault(p)}
+              className="accent-indigo-600"
+            />
+            Make it default
+          </label>
+        )}
         <button
           onClick={() => onToggleClosed(p)}
           disabled={pending}
-          className="text-zinc-500 hover:text-zinc-800"
+          className="ml-auto text-zinc-500 hover:text-zinc-800"
         >
           {p.closed ? "Reopen" : "Close"}
         </button>
