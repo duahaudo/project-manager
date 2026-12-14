@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { listProjects, getDefaultProject } from "@/lib/actions/projects";
+import { listProjects, getDefaultProject, ticketCountsByProject } from "@/lib/actions/projects";
 import { ProjectsList } from "@/components/project/ProjectsList";
 
 export default async function Home({
@@ -18,5 +18,7 @@ export default async function Home({
     if (def) redirect(`/projects/${def.key}/board`);
   }
 
-  return <ProjectsList projects={projects} />;
+  const counts = await ticketCountsByProject();
+
+  return <ProjectsList projects={projects} counts={counts} />;
 }

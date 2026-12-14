@@ -1,6 +1,6 @@
 "use server";
 import { db, schema } from "@/lib/db/client";
-import { eq, ne, sql, asc, desc } from "drizzle-orm";
+import { eq, ne, sql, asc, desc, count } from "drizzle-orm";
 import { midpoint, initialRank } from "@/lib/rank";
 import { revalidatePath } from "next/cache";
 import { uid } from "@/lib/utils";
@@ -92,6 +92,32 @@ export async function getDefaultProject() {
 
 export async function listProjects() {
   return db.select().from(schema.projects).orderBy(asc(schema.projects.rank), asc(schema.projects.createdAt));
+}
+
+export type TicketCounts = {
+  total: number;
+  byType: Record<string, number>;
+  byStatus: Record<string, number>;
+};
+
+export async function ticketCountsByProject() {
+  const rows = await db
+    .select({
+      projectId: schema.tickets.projectId,
+      type: schema.tickets.type,
+      status: schema.tickets.status,
+      n: count(),
+    })
+    .from(schema.tickets)
+    .groupBy(schema.tickets.projectId, schema.tickets.type, schema.tickets.status);
+  const out: Record<string, TicketCounts> = {};
+  for (const r of rows) {
+    const c = (out[r.projectId] ??= { total: 0, byType: {}, byStatus: {} });
+    c.total += r.n;
+    c.byType[r.type] = (c.byType[r.type] ?? 0) + r.n;
+    c.byStatus[r.status] = (c.byStatus[r.status] ?? 0) + r.n;
+  }
+  return out;
 }
 
 export async function reorderProject(input: {

@@ -19,7 +19,12 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import type { Project } from "@/lib/db/schema";
-import { setDefaultProject, reorderProject, updateProject } from "@/lib/actions/projects";
+import {
+  setDefaultProject,
+  reorderProject,
+  updateProject,
+  type TicketCounts,
+} from "@/lib/actions/projects";
 import { NewProjectModal } from "./NewProjectModal";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 
@@ -49,14 +54,48 @@ function inView(p: Project, view: View) {
   return !p.closed;
 }
 
+const TYPE_DOTS = [
+  { type: "epic", color: "bg-purple-500" },
+  { type: "story", color: "bg-green-500" },
+  { type: "task", color: "bg-blue-500" },
+  { type: "bug", color: "bg-red-500" },
+];
+
+function TicketSummary({ statuses, counts }: { statuses: string[]; counts?: TicketCounts }) {
+  if (!counts || counts.total === 0) return <p className="mt-2 text-xs text-zinc-400">No tickets</p>;
+  const orderedStatuses = [
+    ...statuses,
+    ...Object.keys(counts.byStatus).filter((s) => !statuses.includes(s)),
+  ].filter((s) => counts.byStatus[s]);
+
+  return (
+    <div className="mt-2 space-y-1 text-xs text-zinc-500">
+      <p className="flex flex-wrap items-center gap-x-2">
+        <span className="font-medium text-zinc-700">
+          {counts.total} {counts.total === 1 ? "ticket" : "tickets"}
+        </span>
+        {TYPE_DOTS.filter((t) => counts.byType[t.type]).map((t) => (
+          <span key={t.type} className="flex items-center gap-1">
+            <span className={`h-2 w-2 rounded-full ${t.color}`} />
+            {counts.byType[t.type]} {t.type}
+          </span>
+        ))}
+      </p>
+      <p>{orderedStatuses.map((s) => `${counts.byStatus[s]} ${s}`).join(" · ")}</p>
+    </div>
+  );
+}
+
 function SortableProjectCard({
   p,
+  counts,
   onSetDefault,
   onToggleFavorite,
   onToggleClosed,
   pending,
 }: {
   p: Project;
+  counts?: TicketCounts;
   onSetDefault: (p: Project) => void;
   onToggleFavorite: (p: Project) => void;
   onToggleClosed: (p: Project) => void;
@@ -68,7 +107,7 @@ function SortableProjectCard({
     <li
       ref={setNodeRef}
       style={{ opacity: isDragging ? 0.3 : 1 }}
-      className="relative rounded-lg border border-zinc-200 bg-white p-4 hover:bg-zinc-50"
+      className="relative flex flex-col rounded-lg border border-zinc-200 bg-white p-4 hover:bg-zinc-50"
     >
       <div
         className="absolute left-3 top-3 cursor-grab text-zinc-300 hover:text-zinc-500 select-none"
@@ -90,15 +129,16 @@ function SortableProjectCard({
           {p.favorite ? "★" : "☆"}
         </button>
       )}
-      <Link href={`/projects/${p.key}/board`} className="block px-6">
+      <Link href={`/projects/${p.key}/board`} className="mb-3 block px-6">
         <div className="flex items-center justify-between">
           <span className="font-mono text-sm text-indigo-600">{p.key}</span>
           <span className="text-xs text-zinc-500">{new Date(p.createdAt).toLocaleDateString()}</span>
         </div>
         <h3 className="mt-1 font-semibold text-zinc-900">{p.name}</h3>
         {p.description && <p className="mt-1 text-sm text-zinc-600">{p.description}</p>}
+        <TicketSummary statuses={p.statuses} counts={counts} />
       </Link>
-      <div className="mt-3 flex items-center justify-between px-6 text-xs text-zinc-600">
+      <div className="mt-auto flex items-center justify-between border-t border-zinc-200 px-6 pt-3 text-xs text-zinc-600">
         {!p.closed && (
           <label className="flex items-center gap-1.5">
             <input
@@ -123,7 +163,13 @@ function SortableProjectCard({
   );
 }
 
-export function ProjectsList({ projects: initial }: { projects: Project[] }) {
+export function ProjectsList({
+  projects: initial,
+  counts,
+}: {
+  projects: Project[];
+  counts: Record<string, TicketCounts>;
+}) {
   const [projects, setProjects] = useState(initial);
   const [prevInitial, setPrevInitial] = useState(initial);
   if (initial !== prevInitial) {
@@ -268,6 +314,7 @@ export function ProjectsList({ projects: initial }: { projects: Project[] }) {
                 <SortableProjectCard
                   key={p.id}
                   p={p}
+                  counts={counts[p.id]}
                   onSetDefault={setDefault}
                   onToggleFavorite={toggleFavorite}
                   onToggleClosed={toggleClosed}
